@@ -1,0 +1,22 @@
+HTML documents by default do not remember the states of the webpage once user leaves, meaning on reload or later visit they refresh to their primary state. 
+
+Storing data in the database
+In order to save user input into the database, our website needs to use a form, which is a reserved html tag. Form is populated with input tags, which can be customized to require certain values. To store form data, it needs three key components:
+
+Form element needs method attribute, which can be set to GET or POST.
+Form element needs action attribute, which tells where the data should be forwarded.
+Input of type submit inside of the form.
+If you haven't already, create a functioning form on your website that supports at least three (3) different data inputs. You may freely choose which three, there can be more and the same ones can repeat themselves.
+
+Different inputs are declared in input type="#insert-your-type". The most commonly used data types are:
+
+text,
+email,
+checkbox,
+tdate,
+password,
+etc.
+Data management
+In the next step, prepare PHP code that will save the input of the form into your database. PHP has good support for data management, but be sure that you use the same principal method that you used for establishing database connection. While not strictly necessary, the database itself should be properly constructed.
+
+After the data saves successfully into your database, display it on your website. Create a simple dashboard, where all the data from your database will be extracted and properly presented. You also need to ensure that all of data that is displayed can be modified or deleted inside of the dashboard itself.

@@ -1,136 +1,138 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { X, Heart, MapPin, BookOpen, Target, Sparkles, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import * as api from '@/lib/api';
+
+// Fallback images for profiles that don't have avatar URLs
 import profileImage1 from '@/assets/profile-1.jpg';
 import student2 from '@/assets/students/student2.jpg';
 import student3 from '@/assets/students/student3.jpg';
 import student4 from '@/assets/students/student4.jpg';
 import student5 from '@/assets/students/student5.jpg';
 
+const fallbackImages = [profileImage1, student2, student3, student4, student5];
+
 interface StudentProfile {
-  id: string;
+  id: number;
   name: string;
   age: number;
   university: string;
   degree: string;
   year: string;
   interests: string[];
-  studyGoals: string[];
+  study_goals: string[];
   bio: string;
-  image: string;
-  distance: string;
+  avatar_url: string;
+  location: string;
   compatibility: number;
+  study_style: string;
+  availability: string;
 }
 
-const sampleProfiles: StudentProfile[] = [
-  {
-    id: '1',
-    name: 'Emma Chen',
-    age: 20,
-    university: 'Stanford University',
-    degree: 'Computer Science',
-    year: 'Junior',
-    interests: ['React', 'Machine Learning', 'UI/UX', 'Mobile Dev'],
-    studyGoals: ['Master React Native', 'Complete ML course', 'Build portfolio', 'Ace algorithms'],
-    bio: 'Passionate about creating user-friendly applications and exploring AI. Looking for study partners for group projects and exam prep! Always down for coding sessions with coffee ☕️ 🚀',
-    image: profileImage1,
-    distance: '0.5 miles away',
-    compatibility: 95
-  },
-  {
-    id: '2',
-    name: 'Marcus Rodriguez',
-    age: 21,
-    university: 'Stanford University',
-    degree: 'Data Science',
-    year: 'Senior',
-    interests: ['Python', 'Statistics', 'Data Viz', 'Deep Learning'],
-    studyGoals: ['Master TensorFlow', 'Complete thesis', 'Land internship', 'Publish research'],
-    bio: 'Data science enthusiast with a love for solving complex problems. Always ready to collaborate on challenging projects! Love turning data into stories 📊✨',
-    image: student2,
-    distance: '1.2 miles away',
-    compatibility: 87
-  },
-  {
-    id: '3',
-    name: 'Sophia Williams',
-    age: 19,
-    university: 'UC Berkeley',
-    degree: 'Psychology & Neuroscience',
-    year: 'Sophomore',
-    interests: ['Cognitive Science', 'Research Methods', 'SPSS', 'Behavioral Analysis'],
-    studyGoals: ['Ace statistics', 'Join research lab', 'Learn R programming', 'Present at conference'],
-    bio: 'Fascinated by how the mind works and passionate about mental health research. Looking for study buddies who love discussing psychology theories over bubble tea! 🧠💫',
-    image: student3,
-    distance: '2.1 miles away',
-    compatibility: 92
-  },
-  {
-    id: '4',
-    name: 'Alex Thompson',
-    age: 22,
-    university: 'MIT',
-    degree: 'Mechanical Engineering',
-    year: 'Senior',
-    interests: ['Robotics', 'CAD Design', 'Arduino', 'Sustainability'],
-    studyGoals: ['Master thermodynamics', 'Build senior project', 'Learn advanced materials', 'Get into grad school'],
-    bio: 'Engineering student who loves building things that make a difference. Currently working on sustainable energy solutions. Always excited to brainstorm innovative ideas! 🔧⚡️',
-    image: student4,
-    distance: '3.5 miles away',
-    compatibility: 89
-  },
-  {
-    id: '5',
-    name: 'Maya Patel',
-    age: 20,
-    university: 'Harvard University',
-    degree: 'Business & Economics',
-    year: 'Junior',
-    interests: ['Entrepreneurship', 'Finance', 'Marketing', 'Social Impact'],
-    studyGoals: ['Master financial modeling', 'Launch startup idea', 'Network with VCs', 'Study abroad prep'],
-    bio: 'Future entrepreneur passionate about creating businesses that solve real-world problems. Love connecting with like-minded innovators and discussing the latest trends! 💼🌟',
-    image: student5,
-    distance: '1.8 miles away',
-    compatibility: 94
-  }
-];
-
 export function MatchScreen() {
+  const [profiles, setProfiles] = useState<StudentProfile[]>([]);
   const [currentProfileIndex, setCurrentProfileIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [animationType, setAnimationType] = useState<'left' | 'right' | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [matchNotification, setMatchNotification] = useState<string | null>(null);
 
-  const currentProfile = sampleProfiles[currentProfileIndex];
+  // Fetch profiles from API
+  useEffect(() => {
+    async function fetchProfiles() {
+      try {
+        const data = await api.getDiscoverProfiles();
+        setProfiles(data);
+      } catch (err) {
+        console.error('Failed to load profiles:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProfiles();
+  }, []);
 
-  const handleSwipe = (direction: 'left' | 'right') => {
-    if (isAnimating) return;
+  const currentProfile = profiles[currentProfileIndex];
+
+  const handleSwipe = async (direction: 'left' | 'right') => {
+    if (isAnimating || !currentProfile) return;
     
     setIsAnimating(true);
     setAnimationType(direction);
+
+    try {
+      const action = direction === 'right' ? 'accept' : 'reject';
+      const result = await api.swipe(currentProfile.id, action);
+      
+      if (result.isMatch) {
+        setMatchNotification(currentProfile.name);
+        setTimeout(() => setMatchNotification(null), 3000);
+      }
+    } catch (err) {
+      console.error('Swipe failed:', err);
+    }
     
     setTimeout(() => {
-      setCurrentProfileIndex((prev) => (prev + 1) % sampleProfiles.length);
+      setCurrentProfileIndex((prev) => prev + 1);
       setIsAnimating(false);
       setAnimationType(null);
     }, 300);
   };
 
-  if (!currentProfile) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <h2 className="text-xl font-semibold mb-2">No more profiles</h2>
-          <p className="text-muted-foreground">Check back later for new study partners!</p>
+          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Finding study partners...</p>
         </div>
       </div>
     );
   }
 
+  if (!currentProfile || currentProfileIndex >= profiles.length) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <Sparkles className="w-12 h-12 text-primary mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2">No more profiles</h2>
+          <p className="text-muted-foreground">Check back later for new study partners!</p>
+          <Button 
+            className="mt-4"
+            onClick={() => {
+              setCurrentProfileIndex(0);
+              setLoading(true);
+              api.getDiscoverProfiles().then(data => {
+                setProfiles(data);
+                setLoading(false);
+              });
+            }}
+          >
+            Refresh
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Use fallback image if no avatar
+  const profileImage = fallbackImages[currentProfileIndex % fallbackImages.length];
+
   return (
     <div className="flex flex-col h-full bg-background">
+      {/* Match notification */}
+      {matchNotification && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-gradient-primary text-primary-foreground px-6 py-3 rounded-full shadow-glow animate-bounce">
+          <span className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5" />
+            It's a match with {matchNotification}! 🎉
+          </span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="p-6 bg-gradient-subtle relative overflow-hidden">
         <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-primary opacity-10 rounded-full blur-2xl"></div>
@@ -142,7 +144,7 @@ export function MatchScreen() {
             <p className="text-muted-foreground">Find your perfect study partner</p>
           </div>
           <Badge variant="outline" className="bg-primary/10 border-primary/20 text-primary">
-            🔥 {sampleProfiles.length} nearby
+            🔥 {profiles.length - currentProfileIndex} nearby
           </Badge>
         </div>
       </div>
@@ -186,7 +188,7 @@ export function MatchScreen() {
               {/* Profile Image - Extended Length */}
               <div className="relative h-[28rem] overflow-hidden">
                 <img 
-                  src={currentProfile.image} 
+                  src={profileImage} 
                   alt={currentProfile.name}
                   className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
                 />
@@ -205,7 +207,7 @@ export function MatchScreen() {
                   </div>
                   <div className="flex items-center gap-1 text-base opacity-90 mb-2">
                     <MapPin size={16} />
-                    <span>{currentProfile.distance}</span>
+                    <span>{currentProfile.location}</span>
                   </div>
                   <div className="flex items-center gap-1 text-base opacity-90">
                     <BookOpen size={16} />
@@ -235,7 +237,7 @@ export function MatchScreen() {
                     Interests & Skills
                   </p>
                   <div className="grid grid-cols-2 gap-2">
-                    {currentProfile.interests.map((interest, index) => (
+                    {(currentProfile.interests || []).map((interest, index) => (
                       <Badge 
                         key={index} 
                         variant="secondary" 
@@ -254,7 +256,7 @@ export function MatchScreen() {
                     <p className="text-sm text-muted-foreground uppercase tracking-wide font-medium">Study Goals</p>
                   </div>
                   <div className="grid grid-cols-1 gap-3">
-                    {currentProfile.studyGoals.map((goal, index) => (
+                    {(currentProfile.study_goals || []).map((goal, index) => (
                       <div key={index} className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-secondary/20 to-secondary/10 hover:from-primary/10 hover:to-primary/5 transition-all duration-300 border border-border/50">
                         <div className="w-3 h-3 rounded-full bg-gradient-primary flex-shrink-0" />
                         <p className="text-sm text-foreground font-medium">{goal}</p>
@@ -267,11 +269,11 @@ export function MatchScreen() {
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div className="text-center p-3 rounded-lg bg-success/10 border border-success/20">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Study Style</p>
-                    <p className="text-sm font-semibold text-success">Collaborative</p>
+                    <p className="text-sm font-semibold text-success">{currentProfile.study_style || 'Collaborative'}</p>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-primary/10 border border-primary/20">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Availability</p>
-                    <p className="text-sm font-semibold text-primary">Flexible</p>
+                    <p className="text-sm font-semibold text-primary">{currentProfile.availability || 'Flexible'}</p>
                   </div>
                 </div>
               </div>
@@ -300,10 +302,10 @@ export function MatchScreen() {
         {/* Profile counter */}
         <div className="flex justify-between items-center mb-2">
           <span className="text-sm text-muted-foreground">
-            {currentProfileIndex + 1} of {sampleProfiles.length}
+            {currentProfileIndex + 1} of {profiles.length}
           </span>
           <div className="flex gap-2">
-            {sampleProfiles.map((_, index) => (
+            {profiles.map((_, index) => (
               <div
                 key={index}
                 className={cn(

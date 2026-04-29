@@ -10,10 +10,40 @@ import collage from '@/assets/collage.png';
 import collage1 from '@/assets/collage_1.jpg';
 import collage2 from '@/assets/collage_2.jpg';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import * as api from '@/lib/api';
 
 export function HomeScreen() {
+  const { user } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+
+  // API state
+  const [stats, setStats] = useState({ studyPartners: 0, messagesSent: 0, studyHours: 0, goalsCompleted: 0 });
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [studyGoals, setStudyGoals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch data from API
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [statsData, activityData, goalsData] = await Promise.all([
+          api.getStats(),
+          api.getActivity(),
+          api.getGoals(),
+        ]);
+        setStats(statsData);
+        setRecentActivity(activityData);
+        setStudyGoals(goalsData);
+      } catch (err) {
+        console.error('Failed to load home data:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
   // Hero carousel images with different study scenarios
   const heroImages = [
@@ -35,14 +65,14 @@ export function HomeScreen() {
       src: collage,
       title: "Campus Life",
       subtitle: "Experience the vibrant student community and make memories!",
-      badge: "� Moments",
+      badge: "📸 Moments",
       icon: <Target className="w-5 h-5 text-green-400" />
     },
     {
       src: collage1,
       title: "Study Success",
       subtitle: "Achieve your academic goals with peer support and motivation!",
-      badge: "� Goals",
+      badge: "🎯 Goals",
       icon: <BookOpen className="w-5 h-5 text-purple-400" />
     },
     {
@@ -65,25 +95,34 @@ export function HomeScreen() {
     return () => clearInterval(interval);
   }, [heroImages.length, isPaused]);
 
-  const stats = [
-    { label: 'Study Partners', value: '12', icon: Users, color: 'text-primary' },
-    { label: 'Messages', value: '47', icon: MessageCircle, color: 'text-success' },
-    { label: 'Study Hours', value: '23h', icon: Clock, color: 'text-warning' },
-    { label: 'Goals Completed', value: '8', icon: Target, color: 'text-primary' },
+  const statCards = [
+    { label: 'Study Partners', value: String(stats.studyPartners), icon: Users, color: 'text-primary' },
+    { label: 'Messages', value: String(stats.messagesSent), icon: MessageCircle, color: 'text-success' },
+    { label: 'Study Hours', value: `${stats.studyHours}h`, icon: Clock, color: 'text-warning' },
+    { label: 'Goals Completed', value: String(stats.goalsCompleted), icon: Target, color: 'text-primary' },
   ];
 
-  const recentActivity = [
-    { type: 'match', text: 'New match with Sarah from Computer Science', time: '2 min ago', emoji: '✨' },
-    { type: 'study', text: 'Completed 2-hour study session for Physics', time: '1 hour ago', emoji: '🚀' },
-    { type: 'message', text: 'New message in "Data Structures Study Group"', time: '3 hours ago', emoji: '💬' },
-    { type: 'goal', text: 'Achieved goal: Complete React Native course', time: '1 day ago', emoji: '🎯' },
-  ];
+  // Format time ago for activity
+  const formatTimeAgo = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${diffMin} min ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} hour${diffHr > 1 ? 's' : ''} ago`;
+    const diffDays = Math.floor(diffHr / 24);
+    return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  };
 
-  const studyGoals = [
-    { subject: 'Machine Learning', progress: 75, deadline: '3 days', emoji: '🤖' },
-    { subject: 'Database Design', progress: 40, deadline: '1 week', emoji: '🗄️' },
-    { subject: 'Mobile Development', progress: 90, deadline: '2 days', emoji: '📱' },
-  ];
+  // Get greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -95,7 +134,7 @@ export function HomeScreen() {
         <div className="flex items-center justify-between mb-4 relative z-10">
           <div>
             <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              Good morning, Alex! 
+              {getGreeting()}, {user?.name?.split(' ')[0] || 'Student'}! 
               <Sparkles className="w-6 h-6 text-primary animate-pulse" />
             </h1>
             <p className="text-muted-foreground">Ready to connect and learn today?</p>
@@ -103,7 +142,7 @@ export function HomeScreen() {
           <div className="flex items-center gap-3">
             <ThemeSwitch />
             <div className="w-12 h-12 rounded-full bg-gradient-primary flex items-center justify-center shadow-glow">
-              <span className="text-primary-foreground font-bold">A</span>
+              <span className="text-primary-foreground font-bold">{user?.name?.charAt(0) || 'S'}</span>
             </div>
           </div>
         </div>
@@ -210,13 +249,13 @@ export function HomeScreen() {
           <TrendingUp className="w-5 h-5 text-success" />
         </h2>
         <div className="grid grid-cols-2 gap-3">
-          {stats.map((stat, index) => {
+          {statCards.map((stat, index) => {
             const Icon = stat.icon;
             return (
               <Card key={index} className="p-4 bg-gradient-card border border-border card-hover btn-modern relative overflow-hidden">
                 <div className="flex items-center justify-between relative z-10">
                   <div>
-                    <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+                    <p className="text-2xl font-bold text-foreground">{loading ? '...' : stat.value}</p>
                     <p className="text-sm text-muted-foreground">{stat.label}</p>
                   </div>
                   <div className="p-2 rounded-xl bg-primary/10">
@@ -239,30 +278,36 @@ export function HomeScreen() {
           <Button variant="ghost" size="sm" className="btn-modern">View All</Button>
         </div>
         <div className="space-y-3">
-          {studyGoals.map((goal, index) => (
-            <Card key={index} className="p-4 bg-gradient-card border border-border card-hover">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-foreground flex items-center gap-2">
-                  <span className="text-lg">{goal.emoji}</span>
-                  {goal.subject}
-                </h3>
-                <Badge variant="outline" className="text-xs bg-primary/10 border-primary/20">
-                  ⏰ {goal.deadline}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex-1 bg-secondary rounded-full h-3 overflow-hidden">
-                  <div 
-                    className="h-3 rounded-full transition-all duration-1000 ease-out gradient-animate"
-                    style={{ width: `${goal.progress}%` }}
-                  />
+          {loading ? (
+            <div className="text-center py-4 text-muted-foreground">Loading goals...</div>
+          ) : studyGoals.length === 0 ? (
+            <div className="text-center py-4 text-muted-foreground">No study goals yet. Create one!</div>
+          ) : (
+            studyGoals.map((goal: any) => (
+              <Card key={goal.id} className="p-4 bg-gradient-card border border-border card-hover">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-medium text-foreground flex items-center gap-2">
+                    <span className="text-lg">{goal.emoji || '📚'}</span>
+                    {goal.subject}
+                  </h3>
+                  <Badge variant="outline" className="text-xs bg-primary/10 border-primary/20">
+                    ⏰ {goal.deadline || 'No deadline'}
+                  </Badge>
                 </div>
-                <span className="text-sm text-muted-foreground font-bold min-w-[3rem] text-right">
-                  {goal.progress}%
-                </span>
-              </div>
-            </Card>
-          ))}
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 bg-secondary rounded-full h-3 overflow-hidden">
+                    <div 
+                      className="h-3 rounded-full transition-all duration-1000 ease-out gradient-animate"
+                      style={{ width: `${goal.progress}%` }}
+                    />
+                  </div>
+                  <span className="text-sm text-muted-foreground font-bold min-w-[3rem] text-right">
+                    {goal.progress}%
+                  </span>
+                </div>
+              </Card>
+            ))
+          )}
         </div>
       </div>
 
@@ -273,17 +318,23 @@ export function HomeScreen() {
           <div className="w-2 h-2 bg-success rounded-full animate-pulse"></div>
         </h2>
         <div className="space-y-3">
-          {recentActivity.map((activity, index) => (
-            <div key={index} className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border card-hover">
-              <div className="text-lg float-gentle" style={{ animationDelay: `${index * 0.5}s` }}>
-                {activity.emoji}
+          {loading ? (
+            <div className="text-center py-4 text-muted-foreground">Loading activity...</div>
+          ) : recentActivity.length === 0 ? (
+            <div className="text-center py-4 text-muted-foreground">No recent activity</div>
+          ) : (
+            recentActivity.map((activity: any, index: number) => (
+              <div key={activity.id} className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border card-hover">
+                <div className="text-lg float-gentle" style={{ animationDelay: `${index * 0.5}s` }}>
+                  {activity.emoji || '📌'}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-foreground font-medium">{activity.description}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{formatTimeAgo(activity.created_at)}</p>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-foreground font-medium">{activity.text}</p>
-                <p className="text-xs text-muted-foreground mt-1">{activity.time}</p>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
 

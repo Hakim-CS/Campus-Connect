@@ -1,0 +1,22 @@
+Once you've developed your web system, it's time to do some backend development. Convert your entire HTML project into PHP project. This is mostly done by just changing the file format from .html to .php
+
+PHP files primarily cannot run on your local browser by default. PHP depends on a server to render a webpage and to process the data in the backend. For that, you will need a working development environment, which has been provided for the assignment 3. Once the Docker compose is up and running, you can access the webpage from your browser.
+
+Identifying repeatable elements of the webpage
+Webpages use a certain amount of repeatable elements. Prime example is navigation bar, which doesn't change much from page to page. Hence it is better to place the navigation bar code into a separate file and just include it where we need it. This way, if we make some changes to the navigation bar, it will be applied to all pages.
+
+Identify all the repeatable elements of your web system and put them properly in their own files.
+
+Connecting the web system with a database
+To connect your PHP system with a database and permanently store data, you also need to initialize a Database management system (DBMS), which is also provided in the Docker development environment. In our case, we will use MySQL.
+
+There are several methods to choose from to connect with the database:
+
+PDO
+MySQLi
+Object-Oriented
+Procedural
+You may choose any you wish, though PDO is recommended for it has a provided support for other DBMS.
+
+- that is the teacher's instruction, 
+ but we are using node.js, react, tailwindcss and postgresql as our database. 
